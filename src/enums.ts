@@ -1,0 +1,63 @@
+export enum Store {
+  AppStore = 'app-store',
+  MacAppStore = 'mac-app-store',
+  AppleTV = 'apple-tv',
+  TestFlight = 'testflight',
+}
+
+export enum Action {
+  Download = 'download',
+  PreOrder = 'preorder',
+}
+
+export enum Theme {
+  Black = 'black',
+  White = 'white',
+}
+
+export enum Locale {
+  Az = 'az',
+  Id = 'id',
+  Ms = 'ms',
+  Ca = 'ca',
+  Cs = 'cs',
+  Da = 'da',
+  DeDe = 'de-de',
+  Et = 'et',
+  EnUs = 'en-us',
+  EsEs = 'es-es',
+  EsMx = 'es-mx',
+  FrFr = 'fr-fr',
+  FrCa = 'fr-ca',
+  Hr = 'hr',
+  ItIt = 'it-it',
+  Lv = 'lv',
+  Lt = 'lt',
+  Hu = 'hu',
+  Mt = 'mt',
+  NlNl = 'nl-nl',
+  No = 'no',
+  Pl = 'pl',
+  PtPt = 'pt-pt',
+  PtBr = 'pt-br',
+  Ro = 'ro',
+  Sk = 'sk',
+  Sl = 'sl',
+  Fi = 'fi',
+  Sv = 'sv',
+  Tl = 'tl',
+  Vi = 'vi',
+  Tr = 'tr',
+  El = 'el',
+  Bg = 'bg',
+  Ru = 'ru',
+  Uk = 'uk',
+  Hi = 'hi',
+  He = 'he',
+  ArSa = 'ar-sa',
+  Th = 'th',
+  Ko = 'ko',
+  Ja = 'ja',
+  ZhCn = 'zh-cn',
+  ZhTw = 'zh-tw',
+}
