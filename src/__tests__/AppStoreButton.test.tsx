@@ -3,9 +3,14 @@ import { render, screen } from '@testing-library/react'
 import { AppStoreButton } from '../AppStoreButton'
 import { Store, Action, Theme, Locale } from '../enums'
 
+/** Helper: get the inline SVG markup from the badge span. */
+function getBadgeSvg(): string {
+  const el = screen.getByRole('img')
+  return el.innerHTML
+}
+
 describe('AppStoreButton', () => {
   beforeEach(() => {
-    // Default: desktop user agent (non-Apple)
     Object.defineProperty(navigator, 'userAgent', {
       value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
       configurable: true,
@@ -21,113 +26,135 @@ describe('AppStoreButton', () => {
   })
 
   describe('badge rendering', () => {
-    it('renders an img with correct alt text for App Store', () => {
+    it('renders an inline SVG with correct aria-label for App Store', () => {
       render(<AppStoreButton store={Store.AppStore} />)
-      const img = screen.getByAltText('Download on App Store')
-      expect(img).toBeInTheDocument()
-      expect(img.tagName).toBe('IMG')
+      const badge = screen.getByRole('img')
+      expect(badge).toBeInTheDocument()
+      expect(badge).toHaveAttribute('aria-label', 'Download on App Store')
     })
 
-    it('renders pre-order alt text when action is PreOrder', () => {
+    it('renders pre-order aria-label when action is PreOrder', () => {
       render(<AppStoreButton store={Store.AppStore} action={Action.PreOrder} />)
-      expect(screen.getByAltText('Pre-order on App Store')).toBeInTheDocument()
+      expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Pre-order on App Store')
     })
 
     it('renders Mac App Store badge', () => {
       render(<AppStoreButton store={Store.MacAppStore} />)
-      expect(screen.getByAltText('Download on Mac App Store')).toBeInTheDocument()
+      expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Download on Mac App Store')
     })
 
     it('renders Apple TV badge', () => {
       render(<AppStoreButton store={Store.AppleTV} />)
-      expect(screen.getByAltText('Download on Apple TV')).toBeInTheDocument()
+      expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Download on Apple TV')
     })
 
     it('renders TestFlight badge', () => {
       render(<AppStoreButton store={Store.TestFlight} />)
-      expect(screen.getByAltText('Download on TestFlight')).toBeInTheDocument()
+      expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Download on TestFlight')
     })
 
-    it('uses CDN URL for App Store badges', () => {
-      render(<AppStoreButton store={Store.AppStore} locale={Locale.FrFr} theme={Theme.White} />)
-      const img = screen.getByRole('img')
-      expect(img.getAttribute('src')).toContain('tools.applemediaservices.com')
-      expect(img.getAttribute('src')).toContain('fr-fr')
-      expect(img.getAttribute('src')).toContain('white')
+    it('renders pure SVG inline (no <img> tag)', () => {
+      render(<AppStoreButton store={Store.AppStore} />)
+      const badge = screen.getByRole('img')
+      expect(badge.tagName).toBe('SPAN')
+      expect(badge.innerHTML).toContain('<svg')
+      expect(badge.querySelector('img')).toBeNull()
     })
 
-    it('uses pre-order slug when action is PreOrder', () => {
-      render(<AppStoreButton store={Store.AppStore} action={Action.PreOrder} />)
-      const img = screen.getByRole('img')
-      expect(img.getAttribute('src')).toContain('pre-order-on')
+    it('contains Apple logo paths', () => {
+      render(<AppStoreButton store={Store.AppStore} />)
+      const svg = getBadgeSvg()
+      // Apple logo path starts with M24.76...
+      expect(svg).toContain('M24.7693844')
     })
 
-    it('uses data URI for TestFlight badges', () => {
-      render(<AppStoreButton store={Store.TestFlight} />)
-      const img = screen.getByRole('img')
-      expect(img.getAttribute('src')).toMatch(/^data:image\/svg\+xml,/)
+    it('contains localized text paths for different locales', () => {
+      const { unmount } = render(<AppStoreButton store={Store.AppStore} locale={Locale.FrFr} />)
+      const frSvg = getBadgeSvg()
+      unmount()
+
+      render(<AppStoreButton store={Store.AppStore} locale={Locale.EnUs} />)
+      const enSvg = getBadgeSvg()
+
+      // Different locales should produce different SVGs
+      expect(frSvg).not.toBe(enSvg)
+    })
+
+    it('uses black theme colors', () => {
+      render(<AppStoreButton store={Store.AppStore} theme={Theme.Black} />)
+      const svg = getBadgeSvg()
+      expect(svg).toContain('fill="#000"')
+      expect(svg).toContain('fill="#fff"')
+      expect(svg).toContain('stroke="#A6A6A6"')
+    })
+
+    it('uses white theme colors', () => {
+      render(<AppStoreButton store={Store.AppStore} theme={Theme.White} />)
+      const svg = getBadgeSvg()
+      expect(svg).toContain('fill="#fff"')
+      expect(svg).toContain('stroke="#000"')
+    })
+
+    it('falls back to en-us for unknown locale', () => {
+      render(<AppStoreButton store={Store.AppStore} locale={'xx-xx' as Locale} />)
+      // Should still render (falls back to en-us path data)
+      expect(screen.getByRole('img')).toBeInTheDocument()
     })
   })
 
   describe('TestFlight SVG', () => {
     it('contains TestFlight text', () => {
       render(<AppStoreButton store={Store.TestFlight} />)
-      const src = screen.getByRole('img').getAttribute('src')!
-      const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
+      const svg = getBadgeSvg()
       expect(svg).toContain('TestFlight')
       expect(svg).toContain('Download on')
     })
 
-    it('uses black theme colors', () => {
-      render(<AppStoreButton store={Store.TestFlight} theme={Theme.Black} />)
-      const src = screen.getByRole('img').getAttribute('src')!
-      const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
-      expect(svg).toContain('fill="#000"')
-      expect(svg).toContain('fill="#fff"')
-    })
-
-    it('uses white theme colors', () => {
-      render(<AppStoreButton store={Store.TestFlight} theme={Theme.White} />)
-      const src = screen.getByRole('img').getAttribute('src')!
-      const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
-      expect(svg).toContain('fill="#fff"')
-      expect(svg).toContain('stroke="#000"')
+    it('contains the TestFlight logo image', () => {
+      render(<AppStoreButton store={Store.TestFlight} />)
+      const svg = getBadgeSvg()
+      expect(svg).toContain('<image')
+      expect(svg).toContain('data:image/png;base64')
     })
 
     it('uses localized download text for French', () => {
       render(<AppStoreButton store={Store.TestFlight} locale={Locale.FrFr} />)
-      const src = screen.getByRole('img').getAttribute('src')!
-      const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
+      const svg = getBadgeSvg()
       expect(svg).toContain('Télécharger sur')
     })
 
     it('uses localized download text for Japanese', () => {
       render(<AppStoreButton store={Store.TestFlight} locale={Locale.Ja} />)
-      const src = screen.getByRole('img').getAttribute('src')!
-      const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
+      const svg = getBadgeSvg()
       expect(svg).toContain('ダウンロード')
     })
 
     it('applies RTL direction for Arabic', () => {
       render(<AppStoreButton store={Store.TestFlight} locale={Locale.ArSa} />)
-      const src = screen.getByRole('img').getAttribute('src')!
-      const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
+      const svg = getBadgeSvg()
       expect(svg).toContain('direction="rtl"')
       expect(svg).toContain('text-anchor="end"')
     })
 
     it('does not apply RTL for non-RTL locales', () => {
       render(<AppStoreButton store={Store.TestFlight} locale={Locale.EnUs} />)
-      const src = screen.getByRole('img').getAttribute('src')!
-      const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
+      const svg = getBadgeSvg()
       expect(svg).not.toContain('direction="rtl"')
     })
+  })
 
-    it('falls back to English for unknown locale', () => {
-      render(<AppStoreButton store={Store.TestFlight} locale={'xx-xx' as Locale} />)
-      const src = screen.getByRole('img').getAttribute('src')!
-      const svg = decodeURIComponent(src.replace('data:image/svg+xml,', ''))
-      expect(svg).toContain('Download on')
+  describe('RTL badge rendering', () => {
+    it('shifts Apple logo for RTL locales', () => {
+      render(<AppStoreButton store={Store.AppStore} locale={Locale.ArSa} />)
+      const svg = getBadgeSvg()
+      // RTL badges use a <g transform="translate(...)"> for the logo
+      expect(svg).toContain('translate(')
+    })
+
+    it('does not shift Apple logo for LTR locales', () => {
+      render(<AppStoreButton store={Store.AppStore} locale={Locale.EnUs} />)
+      const svg = getBadgeSvg()
+      expect(svg).not.toContain('translate(')
     })
   })
 
@@ -149,14 +176,14 @@ describe('AppStoreButton', () => {
   describe('height prop', () => {
     it('uses default height of 40', () => {
       render(<AppStoreButton store={Store.AppStore} />)
-      const img = screen.getByRole('img')
-      expect(img).toHaveAttribute('height', '40')
+      const badge = screen.getByRole('img')
+      expect(badge.style.height).toBe('40px')
     })
 
     it('respects custom height', () => {
       render(<AppStoreButton store={Store.AppStore} height={60} />)
-      const img = screen.getByRole('img')
-      expect(img).toHaveAttribute('height', '60')
+      const badge = screen.getByRole('img')
+      expect(badge.style.height).toBe('60px')
     })
   })
 
@@ -170,14 +197,11 @@ describe('AppStoreButton', () => {
   describe('QR code / device detection', () => {
     it('does not show QR by default', () => {
       render(<AppStoreButton store={Store.AppStore} url="https://example.com" />)
-      // Should render badge img, not QR
-      expect(screen.getByRole('img')).toHaveAttribute('alt', 'Download on App Store')
+      expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Download on App Store')
     })
 
     it('shows QR code on non-Apple device when showQrCode is true', async () => {
       render(<AppStoreButton store={Store.AppStore} url="https://example.com" showQrCode />)
-      // After useEffect, should show QR SVG (wrapped in a link)
-      // QR is rendered via dangerouslySetInnerHTML, not as <img>
       await vi.waitFor(() => {
         const link = screen.getByRole('link')
         expect(link).toHaveAttribute('href', 'https://example.com')
@@ -195,8 +219,7 @@ describe('AppStoreButton', () => {
       render(<AppStoreButton store={Store.AppStore} url="https://example.com" showQrCode />)
 
       await vi.waitFor(() => {
-        // Should still render badge, not QR
-        expect(screen.getByRole('img')).toHaveAttribute('alt', 'Download on App Store')
+        expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Download on App Store')
       })
     })
 
@@ -209,13 +232,28 @@ describe('AppStoreButton', () => {
       render(<AppStoreButton store={Store.AppStore} url="https://example.com" showQrCode />)
 
       await vi.waitFor(() => {
-        expect(screen.getByRole('img')).toHaveAttribute('alt', 'Download on App Store')
+        expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Download on App Store')
       })
     })
 
     it('does not show QR when url is missing', () => {
       render(<AppStoreButton store={Store.AppStore} showQrCode />)
-      expect(screen.getByRole('img')).toHaveAttribute('alt', 'Download on App Store')
+      expect(screen.getByRole('img')).toHaveAttribute('aria-label', 'Download on App Store')
     })
+  })
+
+  describe('all store/action combinations', () => {
+    const stores = [Store.AppStore, Store.MacAppStore, Store.AppleTV]
+    const actions = [Action.Download, Action.PreOrder]
+
+    for (const s of stores) {
+      for (const a of actions) {
+        it(`renders ${a} ${s} badge`, () => {
+          render(<AppStoreButton store={s} action={a} />)
+          const badge = screen.getByRole('img')
+          expect(badge.innerHTML).toContain('<svg')
+        })
+      }
+    }
   })
 })

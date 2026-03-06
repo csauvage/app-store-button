@@ -7,8 +7,9 @@ On non-Apple devices, the badge automatically switches to a scannable QR code li
 ## Features
 
 - **4 store types** — App Store, Mac App Store, Apple TV, TestFlight
-- **40 locales** — from English to Arabic, Japanese, Chinese, and more
+- **44 locales** — from English to Arabic, Japanese, Chinese, and more
 - **Dark & light themes** — matches Apple's official badge styles
+- **Pure inline SVG** — no external CDN, no network requests, works offline
 - **Device-aware QR codes** — shows a QR code on desktop/Android, clickable badge on iPhone/iPad
 - **TestFlight badges** — programmatic SVG generation with full RTL and CJK support
 - **Zero CSS** — inline styles only, no stylesheet to import
@@ -92,7 +93,7 @@ function App() {
 
 ### `Locale`
 
-40 locales supported:
+44 locales supported:
 
 | Locale | Code | Locale | Code |
 |--------|------|--------|------|
@@ -108,7 +109,7 @@ function App() {
 | `Locale.Fi` | `fi` | `Locale.Pl` | `pl` |
 
 <details>
-<summary>All 40 locales</summary>
+<summary>All 44 locales</summary>
 
 `Az`, `Id`, `Ms`, `Ca`, `Cs`, `Da`, `DeDe`, `Et`, `EnUs`, `EsEs`, `EsMx`, `FrFr`, `FrCa`, `Hr`, `ItIt`, `Lv`, `Lt`, `Hu`, `Mt`, `NlNl`, `No`, `Pl`, `PtPt`, `PtBr`, `Ro`, `Sk`, `Sl`, `Fi`, `Sv`, `Tl`, `Vi`, `Tr`, `El`, `Bg`, `Ru`, `Uk`, `Hi`, `He`, `ArSa`, `Th`, `Ko`, `Ja`, `ZhCn`, `ZhTw`
 
@@ -118,15 +119,17 @@ function App() {
 
 ### Badge Rendering
 
-For **App Store**, **Mac App Store**, and **Apple TV**, badges are loaded from Apple's official CDN:
+All badges are rendered as **pure inline SVG** — no external CDN requests, no `<img>` tags, no network dependency. Badges work offline and render instantly.
 
-```
-https://tools.applemediaservices.com/api/badges/{slug}/{theme}/{locale}?size=250x83
-```
+For **App Store**, **Mac App Store**, and **Apple TV**, the SVG is assembled from pre-extracted vector path data (taken from Apple's official badge SVGs). This includes:
+- Apple logo as vector paths (not an image)
+- Locale-specific text as vector paths (no font dependency)
+- RTL support for Arabic and Hebrew (Apple logo shifts to the right)
+- Proper viewBox dimensions per locale
 
 For **TestFlight**, a localized SVG is generated programmatically since Apple doesn't provide official TestFlight badges. The SVG includes:
 - Rounded-rect border matching Apple's badge style
-- TestFlight logo (blue circle with "TF")
+- Embedded TestFlight logo (base64 PNG)
 - Localized "Download on" text + "TestFlight" brand name
 - RTL support for Arabic and Hebrew (logo flips to right)
 - Inverted layout for CJK, Thai, and Hindi (brand name on top)

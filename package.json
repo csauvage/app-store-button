@@ -1,6 +1,6 @@
 {
   "name": "@csauvage/app-store-button",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A lightweight React component for rendering App Store, Mac App Store, Apple TV, and TestFlight download badges with full locale, theme, and QR code support.",
   "type": "module",
   "main": "dist/index.cjs",
