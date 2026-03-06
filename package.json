@@ -1,6 +1,6 @@
 {
   "name": "@csauvage/app-store-button",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A lightweight React component for rendering App Store, Mac App Store, Apple TV, and TestFlight download badges with full locale, theme, and QR code support.",
   "type": "module",
   "main": "dist/index.cjs",
@@ -18,6 +18,8 @@
   ],
   "scripts": {
     "build": "tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "prepublishOnly": "bun run build"
   },
   "peerDependencies": {
@@ -25,11 +27,16 @@
     "react-dom": ">=18"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.0.0",
+    "jsdom": "^28.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0",
-    "@types/react": "^19.0.0"
+    "vitest": "^4.0.18"
   },
   "keywords": [
     "app-store",
@@ -45,5 +52,8 @@
     "type": "git",
     "url": "https://github.com/csauvage/app-store-button"
   },
-  "author": "Clément Sauvage"
+  "author": "Clément Sauvage",
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
 }

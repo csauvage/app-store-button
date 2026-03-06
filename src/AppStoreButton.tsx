@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState, useEffect } from 'react'
+import QRCode from 'qrcode'
 import { Store, Action, Theme, Locale } from './enums'
 
 export interface AppStoreButtonProps {
@@ -12,10 +13,16 @@ export interface AppStoreButtonProps {
   locale?: Locale
   /** Link URL — the badge becomes a clickable anchor when set. */
   url?: string
-  /** Show a QR code below the badge linking to `url`. */
+  /**
+   * Show a QR code instead of the badge on non-Apple devices.
+   * On iPhone/iPad the clickable badge is always shown.
+   * Requires `url` to be set.
+   */
   showQrCode?: boolean
   /** Badge height in pixels (width scales proportionally). Default: 40. */
   height?: number
+  /** QR code size in pixels (square). Default: 120. */
+  qrSize?: number
   /** Additional CSS class name on the wrapper element. */
   className?: string
 }
@@ -33,6 +40,41 @@ function getCdnBadgeUrl(locale: Locale, theme: Theme, store: Store, action: Acti
     ? BADGE_STORE_SLUGS[store].replace('download-on', 'pre-order-on')
     : BADGE_STORE_SLUGS[store]
   return `https://tools.applemediaservices.com/api/badges/${slug}/${theme}/${locale}?size=250x83`
+}
+
+/* ── Device detection ────────────────────────────────────────── */
+
+function useIsAppleDevice(): boolean | null {
+  const [isApple, setIsApple] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return
+    const ua = navigator.userAgent
+    setIsApple(/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+  }, [])
+
+  return isApple
+}
+
+/* ── QR Code generation ──────────────────────────────────────── */
+
+function useQrSvg(url: string | undefined, size: number, enabled: boolean): string | null {
+  const [svg, setSvg] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!enabled || !url) {
+      setSvg(null)
+      return
+    }
+    QRCode.toString(url, {
+      type: 'svg',
+      width: size,
+      margin: 1,
+      color: { dark: '#000', light: '#fff' },
+    }).then(setSvg).catch(() => setSvg(null))
+  }, [url, size, enabled])
+
+  return svg
 }
 
 /* ── TestFlight SVG generation ────────────────────────────────── */
@@ -123,8 +165,7 @@ function generateTestFlightSvg(locale: Locale, theme: Theme): string {
   const topY = isInverted ? 17 : 16
   const bottomY = isInverted ? 29 : 28
 
-  // Inline TestFlight logo as a simple SVG path (propeller icon)
-  const logoColor = theme === Theme.Black ? '#339AF0' : '#339AF0'
+  const logoColor = '#339AF0'
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`,
@@ -133,19 +174,6 @@ function generateTestFlightSvg(locale: Locale, theme: Theme): string {
     `<text x="${logoX + logoSize / 2}" y="${logoY + logoSize / 2 + 1}" fill="#fff" font-family="${font}" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="middle">TF</text>`,
     `<text x="${textX}" y="${topY}" fill="${textColor}" font-family="${font}" font-size="${topSize}" text-anchor="${textAnchor}"${topWeight}${dir}>${escapeXml(topLine)}</text>`,
     `<text x="${textX}" y="${bottomY}" fill="${textColor}" font-family="${font}" font-size="${bottomSize}" text-anchor="${textAnchor}"${bottomWeight}${dir}>${escapeXml(bottomLine)}</text>`,
-    `</svg>`,
-  ].join('')
-}
-
-/* ── QR Code generation (simple SVG) ──────────────────────────── */
-
-function generateQrPlaceholder(url: string, size: number): string {
-  // Lightweight QR placeholder — for a real implementation, integrate a QR library
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">`,
-    `<rect width="${size}" height="${size}" fill="#fff" rx="4"/>`,
-    `<rect x="4" y="4" width="${size - 8}" height="${size - 8}" fill="none" stroke="#000" stroke-width="2" rx="2"/>`,
-    `<text x="${size / 2}" y="${size / 2 + 4}" fill="#000" font-size="8" text-anchor="middle" font-family="monospace">QR</text>`,
     `</svg>`,
   ].join('')
 }
@@ -160,8 +188,12 @@ export function AppStoreButton({
   url,
   showQrCode = false,
   height = 40,
+  qrSize = 120,
   className,
 }: AppStoreButtonProps) {
+  const isApple = useIsAppleDevice()
+  const shouldShowQr = showQrCode && !!url && isApple === false
+
   const badgeSrc = useMemo(() => {
     if (store === Store.TestFlight) {
       const svg = generateTestFlightSvg(locale, theme)
@@ -170,10 +202,7 @@ export function AppStoreButton({
     return getCdnBadgeUrl(locale, theme, store, action)
   }, [store, action, theme, locale])
 
-  const qrSvg = useMemo(() => {
-    if (!showQrCode || !url) return null
-    return `data:image/svg+xml,${encodeURIComponent(generateQrPlaceholder(url, 80))}`
-  }, [showQrCode, url])
+  const qrSvg = useQrSvg(url, qrSize, shouldShowQr)
 
   const storeDisplayNames: Record<Store, string> = {
     [Store.AppStore]: 'App Store',
@@ -184,6 +213,25 @@ export function AppStoreButton({
 
   const alt = `${action === Action.Download ? 'Download on' : 'Pre-order on'} ${storeDisplayNames[store]}`
 
+  // QR mode: show QR code linking to the URL
+  if (shouldShowQr && qrSvg) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        style={{ display: 'inline-block' }}
+      >
+        <span
+          dangerouslySetInnerHTML={{ __html: qrSvg }}
+          style={{ display: 'inline-block', width: qrSize, height: qrSize }}
+        />
+      </a>
+    )
+  }
+
+  // Badge mode (Apple devices, or showQrCode disabled, or SSR)
   const badge = (
     <img
       src={badgeSrc}
@@ -201,9 +249,6 @@ export function AppStoreButton({
         </a>
       ) : (
         badge
-      )}
-      {qrSvg && (
-        <img src={qrSvg} alt="QR Code" width={80} height={80} style={{ width: 80, height: 80 }} />
       )}
     </span>
   )
